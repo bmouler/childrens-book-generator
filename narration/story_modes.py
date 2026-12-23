@@ -89,7 +89,7 @@ def resolve(story: str, text: str, registry: dict, override: str | None = None) 
 
 
 def bed_for(mode: str, profile: dict, music_dir: Path) -> Path:
-    """The bed the mode names, checked against the recorded hash."""
+    """The bed the mode names, checked against the recorded hash(es)."""
     name = profile.get("bed")
     if not name:
         raise ModeError(f"mode {mode} has no 'bed' in the config")
@@ -97,9 +97,19 @@ def bed_for(mode: str, profile: dict, music_dir: Path) -> Path:
     if not path.is_file():
         raise ModeError(f"missing bed for {mode}: {path}")
     want = profile.get("bed_sha256")
+    accepted = []
+    if isinstance(want, list):
+        accepted.extend(want)
+    elif want:
+        accepted.append(want)
+    alt = profile.get("bed_sha256_alt") or []
+    if isinstance(alt, str):
+        accepted.append(alt)
+    else:
+        accepted.extend(alt)
     got = sha256(path)
-    if want and got != want:
-        raise ModeError(f"{path} is not the recorded bed (sha256 {got}, expected {want})")
+    if accepted and got not in accepted:
+        raise ModeError(f"{path} is not the recorded bed (sha256 {got}, expected {accepted[0]})")
     return path
 
 

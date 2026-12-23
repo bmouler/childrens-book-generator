@@ -26,6 +26,9 @@
       "description": "Night pace. The model adds 0.4 to 1.2 s of silence at each part start, so the build trims part edges to 0.15 s and sets the pause to 0.9 s. That gives about a 1.2 s gap.",
       "bed": "night-bed.wav",
       "bed_sha256": "a80ae6540cd2a3a321418aad694613fd57d43bc9da42307c06f2f73cb7d5c0c7",
+      "bed_sha256_alt": [
+        "6f697737eb64d6404953af7313b2e177558396e24d4a11a89c41d1fdd84b7f75"
+      ],
       "part_edge_s": 0.15,
       "min_part_words": 0,
       "pause_line_s": 0.9,
@@ -51,6 +54,9 @@
       "description": "The same voice with a shorter pause and a brighter bed. Part edges trim to 0.15 s, the pause is 0.55 s, and the gap stays about 0.85 s.",
       "bed": "morning-bed.wav",
       "bed_sha256": "38972cf7e7ee9510a61221e0458efc8fa7a5db0b85121dcb422b211938a08469",
+      "bed_sha256_alt": [
+        "b23fcfbe2e132d4f06bf982497a32f309ae6c8c76ddb326e19e2cd790e674a52"
+      ],
       "part_edge_s": 0.15,
       "min_part_words": 0,
       "pause_line_s": 0.55,

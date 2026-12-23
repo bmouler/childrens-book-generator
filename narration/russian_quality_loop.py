@@ -27,6 +27,7 @@ HERE = Path(__file__).resolve().parent
 HOME = Path.home()
 BASE = HOME / "bedtime-audiobooks"
 MODELS = {"small": "openai/whisper-small", "turbo": "openai/whisper-large-v3-turbo"}
+MLX_MODELS = {"small": "mlx-community/whisper-small-mlx", "turbo": "mlx-community/whisper-large-v3-turbo"}
 RUSSIAN_WORD = re.compile(r"[А-Яа-яЁё+]+")
 PLAIN_WORD = re.compile(r"[а-я]+")
 VOWELS = set("аеёиоуыэюяАЕЁИОУЫЭЮЯ")
@@ -150,23 +151,53 @@ def run_f5(
     subprocess.run(cmd, check=True)
 
 
-def load_transcriber(model_name: str, threads: int, device: str = "cpu"):
+def resolve_asr_backend(requested: str, device: str) -> str:
+    if requested in ("mlx", "transformers"):
+        return requested
+    if device == "mps":
+        try:
+            import mlx_whisper  # noqa: F401
+            return "mlx"
+        except ImportError:
+            pass
+    return "transformers"
+
+
+def load_transcriber(model_name: str, threads: int, device: str = "cpu", backend: str = "auto"):
     os.environ.setdefault("HF_HUB_DISABLE_PROGRESS_BARS", "1")
     os.environ.setdefault("HF_HUB_DISABLE_TELEMETRY", "1")
+    chosen = resolve_asr_backend(backend, device)
+    if chosen == "mlx":
+        import mlx_whisper  # pyright: ignore[reportMissingImports]
+        return ("mlx", mlx_whisper, MLX_MODELS[model_name])
+
     import torch
     from transformers import pipeline  # pyright: ignore[reportMissingImports]
 
     torch.set_num_threads(threads)
     torch.set_num_interop_threads(1)
     if device == "cuda":
-        return pipeline("automatic-speech-recognition", model=MODELS[model_name], device=0,
+        pipe = pipeline("automatic-speech-recognition", model=MODELS[model_name], device=0,
                         torch_dtype=torch.float16)
-    return pipeline("automatic-speech-recognition", model=MODELS[model_name], device=-1)
+    else:
+        pipe = pipeline("automatic-speech-recognition", model=MODELS[model_name], device=-1)
+    return ("transformers", pipe, MODELS[model_name])
 
 
 def transcribe(transcriber, path: Path) -> str:
+    if isinstance(transcriber, tuple) and transcriber[0] == "mlx":
+        _, mlx_whisper, repo = transcriber
+        result = mlx_whisper.transcribe(
+            str(path),
+            path_or_hf_repo=repo,
+            language="ru",
+            task="transcribe",
+            condition_on_previous_text=False,
+        )
+        return result["text"].strip()
+    pipe = transcriber[1] if isinstance(transcriber, tuple) else transcriber
     audio, _ = A.decode(path, sr=16000)
-    result = transcriber(
+    result = pipe(
         audio.copy(),
         return_timestamps=False,
         generate_kwargs={"language": "russian", "task": "transcribe"},
@@ -198,8 +229,10 @@ def main() -> None:
     ap.add_argument("--baseline", default=None,
                     help="earlier .quality.json; a part with the same text and the same seed keeps its score "
                          "and is not transcribed again")
-    ap.add_argument("--device", choices=("auto", "cuda", "cpu"), default="auto",
-                    help="device for synthesis and Whisper; auto uses CUDA when it is available and has VRAM free")
+    ap.add_argument("--device", choices=("auto", "cuda", "mps", "cpu"), default="auto",
+                    help="device for synthesis and Whisper; auto uses CUDA or Apple Silicon MPS when available")
+    ap.add_argument("--asr-backend", choices=("auto", "mlx", "transformers"), default="auto",
+                    help="Whisper backend; auto uses MLX on Apple Silicon MPS when mlx_whisper is installed")
     ap.add_argument("--min-part-words", type=int, default=None,
                     help="join the sentences of a paragraph until a part has this many words (default: the mode's)")
     ap.add_argument("--form", choices=("prose", "verse"), default="prose", help="verse never joins sentence lines")
@@ -309,9 +342,10 @@ def main() -> None:
         manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
         chunks = {int(item["index"]): Path(item["path"]) for item in manifest["parts"]}
         if transcriber is None:
-            transcriber = load_transcriber(args.model, args.threads, args.device)
-            print(f"whisper device: {args.device} ({MODELS[args.model]}, "
-                  f"{'float16' if args.device == 'cuda' else str(args.threads) + ' CPU threads'})", flush=True)
+            transcriber = load_transcriber(args.model, args.threads, args.device, args.asr_backend)
+            backend_name, _, model_id = transcriber
+            detail = "MLX" if backend_name == "mlx" else ("float16" if args.device == "cuda" else f"{args.threads} CPU threads")
+            print(f"whisper device: {args.device} ({model_id}, {detail})", flush=True)
 
         for i in pending:
             t0 = time.monotonic()
@@ -360,6 +394,7 @@ def main() -> None:
         "music": str(Path(args.music).expanduser().resolve()) if args.music else None,
         "asr_model": args.model,
         "asr_device": args.device,
+        "asr_backend": transcriber[0] if isinstance(transcriber, tuple) else resolve_asr_backend(args.asr_backend, args.device),
         "min_part_words": args.min_part_words,
         "form": args.form,
         "transcribed_parts": transcribed,

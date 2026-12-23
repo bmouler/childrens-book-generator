@@ -14,11 +14,11 @@ The Russian checkpoint is CC BY-NC 4.0. Download it yourself. See [RUSSIAN_STAND
 ## Set the host
 
 ```sh
-export NARRATION_HOST=your-render-machine
+export NARRATION_HOST=local   # Apple Silicon Mac (MPS + MLX Whisper), or your SSH render host
 export NARRATION_DEST=bedtime-audiobooks
 ```
 
-`deploy.sh` and `build_story.sh` refuse to run until `NARRATION_HOST` is set. They have no default host. Set `NARRATION_PYTHON` when the Python on that machine is not `~/miniforge3/envs/bedtime/bin/python`.
+`deploy.sh` and `build_story.sh` refuse to run until `NARRATION_HOST` is set. Use `NARRATION_HOST=local` to build locally on Apple Silicon (F5-TTS on MPS + `mlx-whisper` when installed), or set an SSH hostname for a remote GPU machine. Set `NARRATION_PYTHON` when your Python is not the default path.
 
 If a systemd user service holds the GPU, name it. Otherwise the GPU script stops nothing.
 
@@ -39,6 +39,7 @@ export GPU_HOLD_SERVICE=your-gpu.service
 | `story_values.py` | Both | Values record and word lint. |
 | `stress_check.py` | Your computer | Two stress engines and a review list. |
 | `story_logic_review.py` | Your computer | Whole-story continuity check. Needs a local model. |
+| `voice_studio.py`, `voice_studio.html` | Your computer | Zero-dependency browser UI for recording lossless 48 kHz WAV voice references (bilingual EN/RU, live mic meter, room noise test, acoustic checks, one-tap delete). |
 | `prepare_reference.py` | Either | Builds the Russian reference clip from your recording. |
 | `analyze_recording.py` | Either | Levels, noise floor and pauses. |
 | `reading/` | Either | Scripts to read when you record. |
@@ -60,7 +61,7 @@ flowchart LR
 
 ## Record
 
-Follow [RECORDING_GUIDE.md](RECORDING_GUIDE.md). Then fill `config/russian-standard.json` as [RUSSIAN_STANDARD.md](RUSSIAN_STANDARD.md) describes. Leave `wav_sha256` empty until `prepare_reference.py` prints the clip hash. Paste that hash back. The renderer then refuses a different clip.
+Start the built-in browser **Voice Studio** (`make studio`, then open `http://127.0.0.1:8780`) for guided line-by-line or continuous lossless 48 kHz WAV recording with instant acoustic quality checks, or follow [RECORDING_GUIDE.md](RECORDING_GUIDE.md). Then fill `config/russian-standard.json` as [RUSSIAN_STANDARD.md](RUSSIAN_STANDARD.md) describes. Leave `wav_sha256` empty until `prepare_reference.py` prints the clip hash. Paste that hash back. The renderer then refuses a different clip. Pass `--voice NAME` to `story_build.py` to use an additional voice profile (`config/russian-<NAME>.json`).
 
 ## Russian: one story
 

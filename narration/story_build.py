@@ -34,13 +34,14 @@ import sys
 import time
 from pathlib import Path
 
+import audio_tools as A
 import f5_russian as F5
 import story_modes as M
 import story_values as V
 from background_music import measure_loudnorm
 
 HERE = Path(__file__).resolve().parent
-BASE = Path.home() / "bedtime-audiobooks"
+BASE = Path(os.environ.get("NARRATION_BASE", str(Path.home() / "bedtime-audiobooks"))).expanduser()
 STORIES = BASE / "stories"
 CONFIG = HERE / "config/russian-standard.json"
 REGISTRY = STORIES / "modes.json"
@@ -104,14 +105,17 @@ def chapter_settings(cfg: dict, mode_name: str, form: str, min_part_words: int) 
 
 
 def loop_command(args, source: Path, out: Path, work: Path, mode_name: str, edge_s: float,
-                 form: str, min_part_words: int, bed: Path | None) -> list[str]:
+                 form: str, min_part_words: int, bed: Path | None, config_path: Path | None = None) -> list[str]:
     command = [
         sys.executable, str(HERE / "russian_quality_loop.py"), str(source),
         "--out", str(out), "--work", str(work), "--mode", mode_name,
         "--trim-edges", str(edge_s), "--workers", str(args.workers), "--threads", str(args.threads),
         "--f5-python", args.python, "--require-pass", "--device", args.device,
+        "--asr-backend", args.asr_backend,
         "--min-part-words", str(min_part_words), "--form", form,
     ]
+    if config_path is not None:
+        command += ["--config", str(config_path)]
     if bed is not None:
         command += ["--music", str(bed)]
     return command
@@ -155,7 +159,7 @@ def render_chapters(args, cfg, placed, chapters, work, staged, bed, form, min_pa
             print(f"chapter {index:02d} ({label}): building, {reason}", flush=True)
             ctext.write_text(chapter["text"], encoding="utf-8")
             command = loop_command(args, ctext, render, cdir, placed["mode"], mode["part_edge_s"],
-                                   form, min_part_words, None)
+                                   form, min_part_words, None, args.config_path)
             if quality_path.is_file():
                 command += ["--baseline", str(quality_path)]
             if run(command).returncode not in (0, 2):
@@ -203,7 +207,7 @@ def render_chapters(args, cfg, placed, chapters, work, staged, bed, form, min_pa
 
     command = [
         str(Path(args.python).expanduser()), str(HERE / "f5_russian.py"), str(parts_path),
-        "--out", str(staged), "--config", str(CONFIG), "--work", str(work), "--mode", placed["mode"],
+        "--out", str(staged), "--config", str(args.config_path), "--work", str(work), "--mode", placed["mode"],
         "--music", str(bed), "--trim-edges", str(mode["part_edge_s"]), "--seeds", str(seeds_path),
         "--device", args.device, "--min-part-words", str(min_part_words), "--form", form,
     ]
@@ -257,8 +261,15 @@ def main() -> None:
                     help="trust a baseline that was never ASR-checked (seeded from an old manifest)")
     ap.add_argument("--accept-bed", action="store_true", help="allow a bed whose hash differs from the config")
     ap.add_argument("--python", default=str(BASE / "f5-env/bin/python"))
-    ap.add_argument("--device", choices=("auto", "cuda", "cpu"), default="auto",
-                    help="auto borrows the GPU once for the render; cpu never touches it")
+    ap.add_argument("--device", choices=("auto", "cuda", "mps", "cpu"), default="auto",
+                    help="auto uses CUDA on Linux (via gpu-run.sh) or MPS on Apple Silicon; cpu never touches the GPU")
+    ap.add_argument("--asr-backend", choices=("auto", "mlx", "transformers"), default="auto",
+                    help="Whisper backend for quality loop (auto uses MLX on Apple Silicon MPS)")
+    ap.add_argument("--voice", default=None,
+                    help="voice profile name (loads config/russian-<voice>.json instead of russian-standard.json)")
+    ap.add_argument("--config", default=None, help="explicit voice/mode config JSON path")
+    ap.add_argument("--flat", action="store_true",
+                    help="build a chaptered story as one flat part list (reuses flat chunk caches)")
     ap.add_argument("--min-part-words", type=int, default=None,
                     help="join the sentences of a paragraph until a part has this many words "
                          "(default: the story's modes.json entry, then the mode's)")
@@ -267,12 +278,24 @@ def main() -> None:
     ap.add_argument("--in-gpu-window", action="store_true", help=argparse.SUPPRESS)
     args = ap.parse_args()
 
-    cfg = json.loads(CONFIG.read_text(encoding="utf-8"))
+    if args.config:
+        args.config_path = Path(args.config).expanduser().resolve()
+    elif args.voice:
+        args.config_path = (HERE / f"config/russian-{args.voice}.json").resolve()
+    else:
+        args.config_path = CONFIG.resolve()
+    if not args.config_path.is_file():
+        sys.exit(f"no voice config: {args.config_path}")
+
+    cfg = json.loads(args.config_path.read_text(encoding="utf-8"))
     story = args.story
     stressed = STORIES / f"{story}.stressed.txt"
+    if not stressed.is_file() and (HERE / "stories" / f"{story}.stressed.txt").is_file():
+        stressed = HERE / "stories" / f"{story}.stressed.txt"
     if not stressed.is_file():
         sys.exit(f"no story: {stressed}")
-    registry = M.load_registry(REGISTRY)
+    registry_path = REGISTRY if REGISTRY.is_file() else HERE / "stories/modes.json"
+    registry = M.load_registry(registry_path)
     try:
         placed = M.resolve(story, stressed.read_text(encoding="utf-8"), registry,
                            None if args.mode == "auto" else args.mode)
@@ -305,18 +328,16 @@ def main() -> None:
         if args.dry_run:
             return
         try:  # the edits must not have turned the story into another mode
-            again = M.resolve(story, stressed.read_text(encoding="utf-8"), M.load_registry(REGISTRY),
+            again = M.resolve(story, stressed.read_text(encoding="utf-8"), M.load_registry(registry_path),
                               None if args.mode == "auto" else args.mode)
         except M.ModeError as err:
             sys.exit(f"MODE after critique: {err}")
         if again["mode"] != placed["mode"]:
             sys.exit(f"critique changed the mode from {placed['mode']} to {again['mode']}")
-        values_gate(story, stressed.read_text(encoding="utf-8"), M.load_registry(REGISTRY), "after critique")
+        values_gate(story, stressed.read_text(encoding="utf-8"), M.load_registry(registry_path), "after critique")
 
-    if args.device != "cpu" and not args.in_gpu_window:
-        # One window for the whole render. gemma stops once, synthesis and every transcription round
-        # run inside it, and the EXIT trap in gpu-run.sh starts gemma again on any exit. The critique
-        # above already ran, so the re-exec skips it.
+    if sys.platform.startswith("linux") and args.device not in ("cpu", "mps") and not args.in_gpu_window and (HERE / "gpu-run.sh").is_file():
+        # One window for the whole render on Linux.
         command = [str(HERE / "gpu-run.sh"), "--exec", sys.executable, str(Path(__file__).resolve()),
                    *sys.argv[1:], "--in-gpu-window", "--skip-critique"]
         raise SystemExit(run(command).returncode)
@@ -325,10 +346,10 @@ def main() -> None:
     work.mkdir(parents=True, exist_ok=True)
     text = stressed.read_text(encoding="utf-8")
     chapters = F5.split_chapters(text)
-    chaptered = not (len(chapters) == 1 and chapters[0]["text"] == text)
+    chaptered = (not args.flat) and not (len(chapters) == 1 and chapters[0]["text"] == text)
     wanted = chapter_range(args.chapters, len(chapters))
     if wanted is not None and not chaptered:
-        sys.exit("--chapters needs a story with '# ' headings")
+        sys.exit("--chapters needs a story with '# ' headings (and not --flat)")
 
     final = BASE / "books-ru" / f"{story}.m4a"
     staged = work / f"{story}.next.m4a"
@@ -345,7 +366,7 @@ def main() -> None:
     else:
         parts_source = stressed
         command = loop_command(args, stressed, staged, work, placed["mode"],
-                               cfg["modes"][placed["mode"]]["part_edge_s"], form, min_part_words, bed)
+                               cfg["modes"][placed["mode"]]["part_edge_s"], form, min_part_words, bed, args.config_path)
         if baseline.is_file():
             command += ["--baseline", str(baseline)]
             if args.assume_baseline_pass:
@@ -360,8 +381,9 @@ def main() -> None:
 
     seams_path = work / "seams.next.json"
     gate = cfg["modes"][placed["mode"]]["seam"]
-    seam = run([sys.executable, str(HERE / "measure_seams.py"), str(work), str(parts_source),
-                "--mode", placed["mode"], "--seeds", str(seeds), "--out", str(seams_path),
+    seam_python = str(Path(args.python).expanduser()) if Path(args.python).expanduser().is_file() else sys.executable
+    seam = run([seam_python, str(HERE / "measure_seams.py"), str(work), str(parts_source),
+                "--mode", placed["mode"], "--config", str(args.config_path), "--seeds", str(seeds), "--out", str(seams_path),
                 "--cap", str(cfg["modes"][placed["mode"]]["part_edge_s"]),
                 "--min-part-words", str(min_part_words), "--form", form,
                 "--max-p90", str(gate["max_p90_s"]), "--max-gap", str(gate["max_gap_s"])])
@@ -372,9 +394,7 @@ def main() -> None:
     if seam.returncode:
         failures.append("seam spread over the gate")
 
-    pinned_ffmpeg = Path.home() / "miniforge3/envs/bedtime/bin/ffmpeg"
-    ffmpeg = str(pinned_ffmpeg) if pinned_ffmpeg.is_file() else (shutil.which("ffmpeg") or str(pinned_ffmpeg))
-    levels = measure_loudnorm(ffmpeg, staged,
+    levels = measure_loudnorm(A._bin("ffmpeg"), staged,
                               cfg["output"]["loudnorm"]["i"], cfg["output"]["loudnorm"]["tp"],
                               cfg["output"]["loudnorm"]["lra"])
     lufs, peak = float(levels["input_i"]), float(levels["input_tp"])

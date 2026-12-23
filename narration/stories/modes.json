@@ -296,5 +296,76 @@
       "kindness"
     ],
     "shows": "The little brother says sorry after his stick knocks the toy hare into the puddle, and his sister forgives him and washes the hare with him."
+  },
+  "varezhka": {
+    "mode": "nighttime",
+    "why": "An evening stairwell with the moon in the window, then washing up and sleep under a blanket.",
+    "description": "Masha finds a red mitten and brings it to its owner. Night.",
+    "values": ["honesty", "kindness"],
+    "shows": "Masha finds a red mitten that is not hers, does not hide it, and tells the neighbour she found it before anyone asks."
+  },
+  "bashnya": {
+    "mode": "nighttime",
+    "why": "Dusk in a forest den, the stars come out and two friends fall asleep under one blanket.",
+    "description": "Misha knocks down Tim's block tower, says sorry, and they build it again. Night.",
+    "values": ["sorry", "teamwork"],
+    "shows": "Misha's tail knocks down Tim's block tower, he stays and says sorry, Tim forgives him, and they rebuild the tower together."
+  },
+  "pled": {
+    "mode": "nighttime",
+    "why": "Night in a quiet room, the lamp low, the moon in the window and a boy falling asleep in bed.",
+    "description": "Styopa's father brings a warm blanket and Styopa thanks him. Night.",
+    "values": ["gratitude", "belonging"],
+    "shows": "Styopa notices that his father brought a warm blanket and closed the window, names it, and says thank you for the blanket before his father asks."
+  },
+  "sarai": {
+    "mode": "nighttime",
+    "why": "An evening yard under the moon, a creaking shed door, and a girl who goes to bed and sleeps.",
+    "description": "A creaking shed door, a hand to hold, and a broom. Night.",
+    "values": ["courage", "belonging"],
+    "shows": "Masha says the dark shed scares her a little, then holds her mother's hand and opens the door one small step to find a broom and a bucket.",
+    "allows_fear": true
+  },
+  "gnezdo": {
+    "mode": "nighttime",
+    "why": "Dusk in the yard with the moon up, a fallen nest put back, and a girl who goes in to sleep.",
+    "description": "A fallen nest goes back on its branch under the moon. Night.",
+    "values": ["nature", "patience"],
+    "shows": "Sonya keeps her hands off the eggs while her father gently lifts the nest back onto the low branch with two hands, and then they step back and watch the bird return."
+  },
+  "kacheli": {
+    "mode": "morning",
+    "why": "A bright yard with dew on the grass after breakfast, and two children on one swing.",
+    "description": "Two children, one swing, and a count to ten. Morning.",
+    "values": ["sharing", "patience"],
+    "shows": "Lena and Mitya take turns on one swing, counting to ten and then swapping, while their mother watches and lets them decide."
+  },
+  "polka": {
+    "mode": "morning",
+    "why": "Sun in the kitchen window, the kettle on, and a family laying the table for breakfast.",
+    "description": "A girl helps her little brother reach his cup at breakfast. Morning.",
+    "values": ["kindness"],
+    "shows": "Olya sees that her brother Gleb cannot reach his cup on the high shelf and, before anyone asks her, brings a stool and holds it steady while he climbs one step and takes the cup."
+  },
+  "pugovitsa": {
+    "mode": "morning",
+    "why": "After breakfast, with the sun up, a girl and her grandmother dress by the door and step out into the morning light.",
+    "description": "A girl buttons her own coat while her grandmother waits. Morning.",
+    "values": ["patience"],
+    "shows": "Polya tries a stiff coat button once, tries again and fails, and gets it through on the third try while her grandmother sits beside her and waits instead of doing it for her."
+  },
+  "koshka": {
+    "mode": "morning",
+    "why": "The opening has a clear warm morning, sun through the kitchen window and a boy who wakes up for breakfast.",
+    "description": "Fedya asks the cat before he strokes her ear. Morning.",
+    "values": ["respect", "patience"],
+    "shows": "Fedya stops his hands, asks the cat if he may stroke her, waits when she walks away, and then strokes one ear softly downward."
+  },
+  "kraska": {
+    "mode": "morning",
+    "why": "The opening has a quiet sunny morning, a boy who wakes and hears his mother, and a game before breakfast.",
+    "description": "Kolya drips blue paint on the cloth and tells his mother first. Morning.",
+    "values": ["honesty", "teamwork"],
+    "shows": "Kolya walks to his mother with the brush in his hand and tells her he dripped paint on the cloth before anyone asks, and then they wipe it together."
   }
 }

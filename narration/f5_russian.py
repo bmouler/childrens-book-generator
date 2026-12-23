@@ -30,10 +30,13 @@ import argparse
 import hashlib
 import json
 import os
+import platform
 import subprocess
 import sys
 import time
 from pathlib import Path
+
+import audio_tools as A
 
 HERE = Path(__file__).resolve().parent
 HOME = Path.home()
@@ -140,22 +143,30 @@ MIN_CUDA_FREE_BYTES = 2 * 1024**3
 
 
 def resolve_device(requested: str = "auto", fallback: str = "cpu") -> tuple[str, str]:
-    """Pick 'cuda' or 'cpu', with the reason. auto takes CUDA when it works and has free VRAM.
+    """Pick 'cuda', 'mps' or 'cpu', with the reason.
 
-    A broken driver or a full GPU must not stop a build, so auto falls back to the CPU.
+    auto takes CUDA when it works and has free VRAM, otherwise Apple Silicon MPS on macOS,
+    otherwise falls back to the CPU. A broken driver or a full GPU must not stop a build.
     """
-    if requested in ("cuda", "cpu"):
+    if requested in ("cuda", "cpu", "mps"):
         return requested, "requested on the command line"
     try:
         import torch
-        if not torch.cuda.is_available():
-            return fallback, "torch.cuda.is_available() is False"
-        free, _total = torch.cuda.mem_get_info()
-        if free < MIN_CUDA_FREE_BYTES:
+        if torch.cuda.is_available():
+            free, _total = torch.cuda.mem_get_info()
+            if free >= MIN_CUDA_FREE_BYTES:
+                return "cuda", f"{free / 2**30:.1f} GiB of VRAM free"
             return fallback, f"only {free / 2**30:.1f} GiB of VRAM is free"
-        return "cuda", f"{free / 2**30:.1f} GiB of VRAM free"
+        mps = getattr(torch.backends, "mps", None)
+        if mps is not None and mps.is_available():
+            return "mps", "Apple Silicon MPS available"
+        return fallback, "neither CUDA nor MPS is available"
+    except ImportError:
+        if platform.system() == "Darwin" and platform.machine() == "arm64":
+            return "mps", "Apple Silicon macOS (torch checked in synthesis worker)"
+        return fallback, "torch is not installed in this environment"
     except Exception as err:
-        return fallback, f"the CUDA check failed: {err}"
+        return fallback, f"the device check failed: {err}"
 
 
 def main():
@@ -184,8 +195,8 @@ def main():
     ap.add_argument("--chunk-manifest", default=None,
                     help="write the selected chunk paths as JSON (used by the quality loop)")
     ap.add_argument("--seeds", default=None, help="JSON list with one seed per part (null keeps the default)")
-    ap.add_argument("--device", choices=("auto", "cuda", "cpu"), default="auto",
-                    help="synthesis device; auto uses CUDA when it is available and has 2 GiB free")
+    ap.add_argument("--device", choices=("auto", "cuda", "cpu", "mps"), default="auto",
+                    help="synthesis device; auto uses CUDA or Apple Silicon MPS when available")
     ap.add_argument("--min-part-words", type=int, default=None,
                     help="join the sentences of a paragraph until a part has this many words (default: the mode's)")
     ap.add_argument("--form", choices=("prose", "verse"), default="prose", help="verse never joins sentence lines")
@@ -220,6 +231,8 @@ def main():
     if music and not music.is_file():
         sys.exit(f"no music file: {music}")
     reference = Path(args.reference).expanduser() if args.reference else BASE / "voice" / ref_cfg["wav_name"]
+    if not reference.exists() and not args.reference and (HERE / "voice" / ref_cfg["wav_name"]).exists():
+        reference = HERE / "voice" / ref_cfg["wav_name"]
     if not reference.exists():
         sys.exit(f"no reference: {reference}. Build it with prepare_reference.py and copy it there.")
     ref_sha = sha256(reference)
@@ -392,7 +405,7 @@ def main():
             report_parts.append({"index": i, "seconds": round(raw_seconds, 3), "kept_seconds": round(len(wav) / SR, 3),
                                  "pause": p["pause"], "seed": seed, "elapsed_s": elapsed.get(i), "text": p["text"]})
 
-    ffmpeg = str(ENV_BIN / "ffmpeg")
+    ffmpeg = A._bin("ffmpeg")
     ln = outc["loudnorm"]
     from background_music import loudnorm_filter, measure_loudnorm, mix_background
     native_levels = measure_loudnorm(ffmpeg, native, ln["i"], ln["tp"], ln["lra"])

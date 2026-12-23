@@ -1,0 +1,853 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0a0f1c">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="manifest" href="/manifest.webmanifest">
+<title>Bedtime Voice Studio</title>
+<style>
+  :root{
+    --bg:#0a0f1c; --bg2:#0e1526; --surface:#121a2c; --raised:#19243d; --line:#233152;
+    --ink:#f1f4fc; --mut:#95a3c2; --dim:#607094;
+    --gold:#ffcf73; --gold2:#ffb84d; --gold-ink:#241902;
+    --mint:#74e0b0; --coral:#ff8f8f; --sky:#8fb8ff;
+    --radius:18px; --ease:cubic-bezier(.2,.8,.2,1);
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;padding:0;min-height:100%;background:radial-gradient(1200px 600px at 80% -10%,rgba(255,207,115,.08),transparent 60%),radial-gradient(900px 500px at 10% 10%,rgba(143,184,255,.07),transparent 55%),var(--bg);color:var(--ink);font:16px/1.5 -apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Roboto,sans-serif}
+  body{padding:max(16px,env(safe-area-inset-top)) 16px max(36px,env(safe-area-inset-bottom))}
+  .wrap{max-width:680px;margin:0 auto}
+  button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;transition:transform .14s var(--ease),background-color .16s,border-color .16s,opacity .16s}
+  button:active:not(:disabled){transform:scale(.97)}
+  button:disabled{opacity:.45;cursor:not-allowed}
+  a{color:var(--gold);text-decoration:none}
+
+  .top{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;margin-bottom:18px}
+  .brand-kicker{font-size:12.5px;font-weight:700;letter-spacing:.6px;text-transform:uppercase;color:var(--gold);display:flex;align-items:center;gap:6px}
+  h1{margin:4px 0 4px;font-size:28px;line-height:1.15;letter-spacing:-.6px;font-weight:760}
+  .sub{margin:0;font-size:14.5px;color:var(--mut)}
+  .top-actions{display:flex;align-items:center;gap:8px;flex-shrink:0}
+  .seg{display:inline-flex;background:var(--surface);border:1px solid var(--line);border-radius:999px;padding:3px}
+  .seg button{padding:6px 12px;border-radius:999px;font-size:13px;font-weight:650;color:var(--mut)}
+  .seg button.active{background:var(--gold);color:var(--gold-ink)}
+
+  .card{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:18px;margin-bottom:14px;box-shadow:0 12px 30px rgba(0,0,0,.22)}
+  .card-soft{background:rgba(18,26,44,.75)}
+  .card-title{font-size:15px;font-weight:700;margin:0 0 8px;display:flex;align-items:center;justify-content:space-between;gap:8px}
+
+  .banner{padding:13px 15px;border-radius:14px;font-size:14px;line-height:1.45;margin-bottom:14px;border:1px solid}
+  .banner-privacy{background:rgba(116,224,176,.07);border-color:rgba(116,224,176,.22);color:#d7f7e8}
+  .banner-warn{background:rgba(255,207,115,.09);border-color:rgba(255,207,115,.3);color:#ffe9bf}
+  .banner-err{background:rgba(255,143,143,.1);border-color:rgba(255,143,143,.32);color:#ffd2d2}
+
+  .consent-row{display:flex;align-items:flex-start;gap:11px;margin-top:10px;padding-top:10px;border-top:1px solid rgba(116,224,176,.18);cursor:pointer;user-select:none}
+  .consent-row input{width:20px;height:20px;accent-color:var(--gold);margin-top:2px;flex-shrink:0}
+  .consent-row span{font-size:13.5px;color:#e7f9f0}
+
+  .row{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+  .between{justify-content:space-between}
+  .pill{display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border-radius:999px;font-size:12.5px;font-weight:650;border:1px solid var(--line);background:rgba(255,255,255,.04);color:var(--mut)}
+  .pill-great{color:var(--mint);border-color:rgba(116,224,176,.35);background:rgba(116,224,176,.1)}
+  .pill-fair{color:var(--gold);border-color:rgba(255,207,115,.35);background:rgba(255,207,115,.1)}
+  .pill-retry{color:var(--coral);border-color:rgba(255,143,143,.35);background:rgba(255,143,143,.1)}
+
+  .tips{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:10px}
+  @media(max-width:520px){.tips{grid-template-columns:1fr}}
+  .tip{background:rgba(255,255,255,.03);border:1px solid rgba(255,255,255,.06);border-radius:12px;padding:10px 12px;font-size:13.5px;color:var(--mut)}
+  .tip strong{color:var(--ink);display:block;font-size:13.5px;margin-bottom:2px}
+
+  .mode-tabs{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:14px}
+  .mode-tab{padding:11px 10px;border-radius:14px;border:1px solid var(--line);background:var(--surface);text-align:center;font-size:13.5px;font-weight:650;color:var(--mut)}
+  .mode-tab small{display:block;font-weight:450;font-size:11.5px;color:var(--dim);margin-top:2px}
+  .mode-tab.active{border-color:var(--gold);background:rgba(255,207,115,.1);color:var(--gold)}
+  .mode-tab.active small{color:#e6c989}
+
+  .dots{display:grid;grid-template-columns:repeat(9,minmax(0,1fr));gap:5px;margin-bottom:14px}
+  .dot{height:34px;border-radius:10px;border:1px solid var(--line);background:var(--raised);color:var(--mut);font-size:13px;font-weight:700;display:flex;align-items:center;justify-content:center}
+  .dot.current{border-color:var(--gold);background:rgba(255,207,115,.16);color:var(--gold)}
+  .dot.done{border-color:rgba(116,224,176,.5);background:rgba(116,224,176,.14);color:var(--mint)}
+
+  .prompt-box{background:linear-gradient(180deg,rgba(25,36,61,.92),rgba(18,26,44,.96));border:1px solid #2b3c64;border-radius:16px;padding:22px 20px;margin:12px 0 16px}
+  .prompt-label{font-size:12px;font-weight:700;letter-spacing:.5px;text-transform:uppercase;color:var(--gold);margin-bottom:8px}
+  .prompt-text{font-size:21px;line-height:1.5;font-weight:520;color:#ffffff;letter-spacing:-.1px}
+  .prompt-list{margin:0;padding-left:22px;display:flex;flex-direction:column;gap:10px}
+  .prompt-list li{font-size:16.5px;line-height:1.5;color:#eef2fc}
+
+  .meter-wrap{margin:14px 0}
+  .meter-track{height:12px;background:#0a0f1c;border:1px solid var(--line);border-radius:999px;overflow:hidden;position:relative}
+  .meter-fill{height:100%;width:0%;border-radius:999px;background:linear-gradient(90deg,#64d9a6,#ffcf73 78%,#ff7a7a 95%);transition:width 60ms linear}
+  .meter-meta{display:flex;justify-content:space-between;font-size:12.5px;color:var(--mut);margin-top:6px}
+
+  .rec-stage{display:flex;flex-direction:column;align-items:center;gap:12px;padding:8px 0 4px}
+  .rec-btn{width:84px;height:84px;border-radius:50%;background:var(--gold);color:var(--gold-ink);display:flex;align-items:center;justify-content:center;box-shadow:0 0 0 8px rgba(255,207,115,.14),0 10px 26px rgba(0,0,0,.35)}
+  .rec-btn.recording{background:#ff5c6c;color:#fff;box-shadow:0 0 0 10px rgba(255,92,108,.22);animation:pulse 1.5s infinite}
+  .rec-btn.countdown{background:var(--sky);color:#091429;box-shadow:0 0 0 10px rgba(143,184,255,.2)}
+  @keyframes pulse{0%,100%{box-shadow:0 0 0 8px rgba(255,92,108,.25)}50%{box-shadow:0 0 0 18px rgba(255,92,108,.08)}}
+  .rec-status{font-size:15px;font-weight:650;text-align:center;min-height:22px}
+  .rec-timer{font-variant-numeric:tabular-nums;font-size:26px;font-weight:750;letter-spacing:.5px;color:var(--ink)}
+
+  .btn{display:inline-flex;align-items:center;justify-content:center;gap:7px;padding:11px 16px;border-radius:12px;font-size:14.5px;font-weight:650;border:1px solid var(--line);background:var(--raised);color:var(--ink)}
+  .btn-gold{background:var(--gold);color:var(--gold-ink);border-color:transparent}
+  .btn-mint{background:rgba(116,224,176,.14);color:var(--mint);border-color:rgba(116,224,176,.35)}
+  .btn-danger{background:rgba(255,143,143,.1);color:var(--coral);border-color:rgba(255,143,143,.3)}
+  .btn-sm{padding:7px 11px;font-size:13px;border-radius:10px}
+
+  .upload-zone{border:1.5px dashed #324774;border-radius:16px;padding:24px 16px;text-align:center;background:rgba(10,15,28,.45)}
+  .upload-zone input{display:none}
+
+  .take-item{border:1px solid var(--line);background:rgba(10,15,28,.55);border-radius:14px;padding:13px 14px;margin-top:10px}
+  .take-head{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:8px}
+  .take-title{font-weight:680;font-size:14.5px}
+  .take-sub{font-size:12.5px;color:var(--mut)}
+  audio{width:100%;height:38px;margin:6px 0 4px;border-radius:10px}
+  .metrics{display:flex;gap:8px;flex-wrap:wrap;margin-top:6px;font-size:12px;color:var(--mut)}
+  .metrics span{background:rgba(255,255,255,.04);padding:3px 8px;border-radius:8px}
+  .issues{margin:6px 0 0;padding-left:18px;font-size:12.5px;color:#ffd8a8}
+  .speaker-input{background:#0a0f1c;border:1px solid var(--line);border-radius:10px;padding:6px 10px;color:var(--ink);font:inherit;font-size:13.5px;width:130px}
+  .hidden{display:none!important}
+  .foot{text-align:center;font-size:12.5px;color:var(--dim);margin-top:20px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <div>
+      <div class="brand-kicker">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+        <span id="kickerText">Voice Studio</span>
+      </div>
+      <h1 id="pageTitle">Bedtime Voice Studio</h1>
+      <p class="sub" id="pageSub">Record calm bedtime lines in lossless audio right from your phone or laptop.</p>
+    </div>
+    <div class="top-actions">
+      <div class="seg" role="tablist" aria-label="Language">
+        <button id="langRu" class="active" type="button">Рус</button>
+        <button id="langEn" type="button">Eng</button>
+      </div>
+    </div>
+  </header>
+
+  <div id="httpsBanner" class="banner banner-warn hidden"></div>
+  <div id="errorBanner" class="banner banner-err hidden"></div>
+
+  <section class="banner banner-privacy">
+    <div id="privacyCopy"></div>
+    <label class="consent-row">
+      <input type="checkbox" id="consentBox">
+      <span id="consentLabel"></span>
+    </label>
+  </section>
+
+  <section class="card card-soft">
+    <div class="card-title">
+      <span id="prepTitle">Before you start (1 minute)</span>
+      <button id="roomTestBtn" class="btn btn-sm" type="button">Test quiet room</button>
+    </div>
+    <div id="roomTestResult" class="sub" style="margin-bottom:6px"></div>
+    <div class="tips" id="tipsGrid"></div>
+  </section>
+
+  <div class="mode-tabs" role="tablist">
+    <button id="tabGuided" class="mode-tab active" type="button"></button>
+    <button id="tabFull" class="mode-tab" type="button"></button>
+    <button id="tabUpload" class="mode-tab" type="button"></button>
+  </div>
+
+  <!-- Guided + Full Recording Panel -->
+  <section id="recorderCard" class="card">
+    <div id="guidedHeader">
+      <div class="row between" style="margin-bottom:10px">
+        <strong id="guidedProgress" style="font-size:14.5px"></strong>
+        <button id="stitchBtn" class="btn btn-mint btn-sm hidden" type="button"></button>
+      </div>
+      <div class="dots" id="lineDots"></div>
+      <div class="prompt-box">
+        <div class="prompt-label" id="promptLabel"></div>
+        <div class="prompt-text" id="promptText"></div>
+      </div>
+    </div>
+
+    <div id="fullHeader" class="hidden">
+      <div class="prompt-box">
+        <div class="prompt-label" id="fullPromptLabel"></div>
+        <ol class="prompt-list" id="fullPromptList"></ol>
+      </div>
+    </div>
+
+    <div class="rec-stage">
+      <button id="recBtn" class="rec-btn" type="button" aria-label="Record">
+        <svg id="recIcon" width="32" height="32" viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="12" r="7"/></svg>
+      </button>
+      <div class="rec-timer" id="recTimer">00:00</div>
+      <div class="rec-status" id="recStatus"></div>
+    </div>
+
+    <div class="meter-wrap">
+      <div class="meter-track"><div class="meter-fill" id="meterFill"></div></div>
+      <div class="meter-meta">
+        <span id="meterLabel">Mic level</span>
+        <span id="meterDb">—</span>
+      </div>
+    </div>
+
+    <div id="guidedNav" class="row between" style="margin-top:12px">
+      <button id="prevBtn" class="btn btn-sm" type="button">← Back</button>
+      <button id="nextBtn" class="btn btn-gold btn-sm" type="button">Next →</button>
+    </div>
+  </section>
+
+  <!-- Upload Panel -->
+  <section id="uploadCard" class="card hidden">
+    <div class="upload-zone">
+      <p id="uploadDesc" style="margin:0 0 14px;color:var(--mut);font-size:14.5px"></p>
+      <input type="file" id="fileInput" accept="audio/*,.wav,.m4a,.mp3,.caf,.ogg,.webm">
+      <button id="chooseFileBtn" class="btn btn-gold" type="button"></button>
+      <div id="uploadStatus" class="sub" style="margin-top:12px"></div>
+    </div>
+  </section>
+
+  <!-- Saved Takes -->
+  <section class="card">
+    <div class="card-title">
+      <span id="takesTitle">Saved recordings</span>
+      <div class="row" style="gap:8px">
+        <label class="row" style="gap:6px;font-size:12.5px;color:var(--mut)">
+          <span id="speakerLabel">Voice:</span>
+          <input id="speakerInput" class="speaker-input" type="text" autocomplete="off">
+        </label>
+        <button id="deleteAllBtn" class="btn btn-danger btn-sm hidden" type="button"></button>
+      </div>
+    </div>
+    <div id="takesList"></div>
+  </section>
+
+  <footer class="foot" id="footerLinks"></footer>
+</div>
+
+<script>
+const I18N = {
+  ru: {
+    kicker: "Домашняя студия голоса",
+    sub: "Запись спокойных сказочных строк в чистом WAV прямо с телефона или ноутбука.",
+    privacy: "Только для домашних сказок на ночь. Записи сохраняются только на нашем домашнем компьютере и никогда не отправляются в облако или мессенджеры. В любой момент можно удалить всё одной кнопкой.",
+    consent: "Я согласна записать свой голос для семейных сказок (можно удалить в любой момент).",
+    prepTitle: "Перед записью (1 минута)",
+    roomTest: "Проверить тишину (4 сек)",
+    roomTesting: "Слушаю комнату… не говорите 4 секунды",
+    roomGreat: (db) => `Отличная тишина (${db} дБ). Можно записывать!`,
+    roomFair: (db) => `Неплохо (${db} дБ), но если выключить вентилятор или кондиционер, голос будет ещё чище.`,
+    roomLoud: (db) => `Шумновато (${db} дБ). Закройте дверь и выключите кондиционер/вентилятор.`,
+    tips: [
+      ["Тихая спальня", "Закройте дверь, выключите вентилятор и кондиционер."],
+      ["Без наушников", "Используйте встроенный микрофон телефона или ноутбука."],
+      ["20 см от лица", "Держите телефон на расстоянии ладони, чуть сбоку, не двигайте его."],
+      ["Спокойный темп", "Обычный тёплый голос, как для сказки на ночь — не шёпот."],
+    ],
+    tabGuided: ["По одной строке", "Проще всего (9 строк)"],
+    tabFull: ["Весь текст сразу", "Одним файлом + пауза"],
+    tabUpload: ["Загрузить файл", "Из Диктофона"],
+    guidedProgress: (done, total) => `Готово ${done} из ${total} строк`,
+    stitch: "Собрать мастер-запись",
+    stitching: "Собираю…",
+    lineLabel: (i, n) => `Строка ${i} из ${n} — читайте спокойно`,
+    fullLabel: "Прочитайте все 9 строк спокойно, с паузой 1,5 сек между строками (можно дважды)",
+    tapToRecord: "Нажмите, чтобы начать запись",
+    countdown: (s) => `Тишина в комнате… начинайте через ${s}`,
+    recording: "Идёт запись — нажмите снова, чтобы остановить",
+    saving: "Сохраняю и проверяю качество звука…",
+    savedGreat: "Сохранено! Качество отличное ✓",
+    savedFair: "Сохранено! Можно использовать или переписать в тишине.",
+    savedRetry: "Сохранено, но лучше переписать (шум или перегрузка).",
+    prev: "← Назад",
+    next: "Дальше →",
+    micLevel: "Уровень микрофона",
+    clipping: "Слишком громко — чуть дальше от микрофона!",
+    needConsent: "Сначала поставьте галочку согласия выше.",
+    httpsNeeded: (hint) => `Браузер разрешает запись с микрофона только по защищённому соединению (HTTPS). ${hint ? `Откройте эту защищённую ссылку: <a href="${hint}">${hint}</a> — ` : ""}или используйте вкладку «Загрузить файл» из приложения «Диктофон».`,
+    uploadDesc: "Записали в приложении «Диктофон»? Выберите файл — он загрузится прямо на наш домашний сервер без сжатия Telegram.",
+    chooseFile: "Выбрать аудиофайл",
+    uploading: "Загружаю и проверяю…",
+    takesTitle: "Сохранённые записи",
+    speakerLabel: "Голос:",
+    deleteAll: "Удалить все мои записи",
+    deleteAllConfirm: "Удалить ВСЕ ваши записи с домашнего компьютера? Это действие нельзя отменить.",
+    deleteOne: "Удалить",
+    noTakes: "Пока нет записей. Нажмите жёлтую кнопку выше, чтобы записать первую строку.",
+    verdict: { great: "Отлично ✓", fair: "Хорошо", retry: "Лучше переписать" },
+    modeLabel: { guided: "Строка", full: "Полный дубль", master: "Мастер-запись", upload: "Загружено" },
+    nurseryLink: "Открыть сказки в детской →",
+  },
+  en: {
+    kicker: "Family Voice Studio",
+    sub: "Record calm bedtime lines in lossless WAV straight from your phone or laptop.",
+    privacy: "Family bedtime stories only. Recordings stay privately on our own home computer and never go to the cloud or messaging apps. You can delete everything at any time with one tap.",
+    consent: "I consent to record my voice for family bedtime stories (I can delete it any time).",
+    prepTitle: "Before you start (1 minute)",
+    roomTest: "Test quiet room (4 s)",
+    roomTesting: "Listening to the room… stay quiet for 4 seconds",
+    roomGreat: (db) => `Super quiet room (${db} dBFS). Ready to record!`,
+    roomFair: (db) => `Usable (${db} dBFS), though turning off AC/fans will make it even cleaner.`,
+    roomLoud: (db) => `A bit noisy (${db} dBFS). Try closing the door and pausing AC/fans.`,
+    tips: [
+      ["Quiet bedroom", "Shut the door and turn off fans or AC."],
+      ["No earbuds", "Use your phone or laptop's built-in microphone."],
+      ["20 cm away", "Hold the phone a hand-span away, slightly to the side, and keep still."],
+      ["Calm bedtime pace", "Normal warm volume, slightly slower than usual — not a whisper."],
+    ],
+    tabGuided: ["Line by line", "Easiest (9 lines)"],
+    tabFull: ["Full take", "One continuous file"],
+    tabUpload: ["Upload file", "From Voice Memos"],
+    guidedProgress: (done, total) => `${done} of ${total} lines recorded`,
+    stitch: "Combine into Master WAV",
+    stitching: "Combining…",
+    lineLabel: (i, n) => `Line ${i} of ${n} — read calmly`,
+    fullLabel: "Read all 9 lines calmly with a 1.5 s pause between lines (reading twice is great)",
+    tapToRecord: "Tap the gold button to start recording",
+    countdown: (s) => `Capturing quiet room tone… start speaking in ${s}`,
+    recording: "Recording — tap again to stop and save",
+    saving: "Saving lossless WAV and checking quality…",
+    savedGreat: "Saved! Studio-clean quality ✓",
+    savedFair: "Saved! Usable, or try one quieter retake.",
+    savedRetry: "Saved, though a calmer/quieter retake is recommended.",
+    prev: "← Back",
+    next: "Next →",
+    micLevel: "Microphone level",
+    clipping: "A bit loud — hold slightly further away!",
+    needConsent: "Please check the consent box above first.",
+    httpsNeeded: (hint) => `Mobile browsers require HTTPS for live microphone access. ${hint ? `Open the secure link: <a href="${hint}">${hint}</a> — ` : ""}or switch to "Upload file" to pick a Voice Memo directly over Wi-Fi.`,
+    uploadDesc: "Recorded in Apple Voice Memos or Recorder? Pick the file here — it uploads straight to our home server with zero Telegram compression.",
+    chooseFile: "Choose audio file",
+    uploading: "Uploading and checking quality…",
+    takesTitle: "Saved recordings",
+    speakerLabel: "Voice:",
+    deleteAll: "Delete all my recordings",
+    deleteAllConfirm: "Permanently delete ALL of your recordings from our home computer?",
+    deleteOne: "Delete",
+    noTakes: "No recordings yet. Tap the gold button above to record your first line.",
+    verdict: { great: "Great ✓", fair: "Usable", retry: "Retake advised" },
+    modeLabel: { guided: "Line", full: "Full take", master: "Master WAV", upload: "Uploaded" },
+    nurseryLink: "Open Nursery Stories →",
+  }
+};
+
+const state = {
+  lang: localStorage.getItem("vs_lang") || "ru",
+  mode: "guided",
+  lineIndex: 0,
+  speaker: "parent",
+  cfg: { title: "Bedtime Voice Studio", default_speaker: "parent", scripts: { ru: [], en: [] }, nursery_url: "", https_hint: "" },
+  takes: [],
+  recording: false,
+  countingDown: false,
+  countdownTimer: null,
+  timerInterval: null,
+  startedAt: 0,
+  audioCtx: null,
+  stream: null,
+  sourceNode: null,
+  procNode: null,
+  chunks: [],
+  sampleRate: 48000,
+  clippedRecent: 0,
+};
+
+const $ = (id) => document.getElementById(id);
+const t = () => I18N[state.lang] || I18N.ru;
+
+function showErr(msg) {
+  const el = $("errorBanner");
+  if (!msg) { el.classList.add("hidden"); el.textContent = ""; return; }
+  el.textContent = msg;
+  el.classList.remove("hidden");
+}
+
+function encodeWavMono16(chunks, sampleRate) {
+  let totalLen = 0;
+  for (const c of chunks) totalLen += c.length;
+  const buffer = new ArrayBuffer(44 + totalLen * 2);
+  const view = new DataView(buffer);
+  const writeStr = (off, s) => { for (let i = 0; i < s.length; i++) view.setUint8(off + i, s.charCodeAt(i)); };
+  writeStr(0, "RIFF");
+  view.setUint32(4, 36 + totalLen * 2, true);
+  writeStr(8, "WAVE");
+  writeStr(12, "fmt ");
+  view.setUint32(16, 16, true);
+  view.setUint16(20, 1, true);
+  view.setUint16(22, 1, true);
+  view.setUint32(24, sampleRate, true);
+  view.setUint32(28, sampleRate * 2, true);
+  view.setUint16(32, 2, true);
+  view.setUint16(34, 16, true);
+  writeStr(36, "data");
+  view.setUint32(40, totalLen * 2, true);
+  let offset = 44;
+  for (const c of chunks) {
+    for (let i = 0; i < c.length; i++) {
+      const s = Math.max(-1, Math.min(1, c[i]));
+      view.setInt16(offset, s < 0 ? s * 0x8000 : s * 0x7fff, true);
+      offset += 2;
+    }
+  }
+  return new Blob([buffer], { type: "audio/wav" });
+}
+
+function fmtTime(sec) {
+  const m = Math.floor(sec / 60);
+  const s = Math.floor(sec % 60);
+  return `${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}`;
+}
+
+function guidedDoneMap() {
+  const done = {};
+  for (const tk of state.takes) {
+    if (tk.lang === state.lang && tk.mode === "guided" && tk.line_index != null) {
+      done[tk.line_index] = tk;
+    }
+  }
+  return done;
+}
+
+function renderText() {
+  const L = t();
+  document.documentElement.lang = state.lang;
+  $("kickerText").textContent = L.kicker;
+  $("pageTitle").textContent = state.cfg.title || "Bedtime Voice Studio";
+  $("pageSub").textContent = L.sub;
+  $("privacyCopy").textContent = L.privacy;
+  $("consentLabel").textContent = L.consent;
+  $("prepTitle").textContent = L.prepTitle;
+  $("roomTestBtn").textContent = L.roomTest;
+  $("tipsGrid").innerHTML = L.tips.map(([h, p]) => `<div class="tip"><strong>${h}</strong>${p}</div>`).join("");
+
+  $("tabGuided").innerHTML = `${L.tabGuided[0]}<small>${L.tabGuided[1]}</small>`;
+  $("tabFull").innerHTML = `${L.tabFull[0]}<small>${L.tabFull[1]}</small>`;
+  $("tabUpload").innerHTML = `${L.tabUpload[0]}<small>${L.tabUpload[1]}</small>`;
+  $("langRu").classList.toggle("active", state.lang === "ru");
+  $("langEn").classList.toggle("active", state.lang === "en");
+  $("tabGuided").classList.toggle("active", state.mode === "guided");
+  $("tabFull").classList.toggle("active", state.mode === "full");
+  $("tabUpload").classList.toggle("active", state.mode === "upload");
+
+  $("recorderCard").classList.toggle("hidden", state.mode === "upload");
+  $("uploadCard").classList.toggle("hidden", state.mode !== "upload");
+  $("guidedHeader").classList.toggle("hidden", state.mode !== "guided");
+  $("guidedNav").classList.toggle("hidden", state.mode !== "guided");
+  $("fullHeader").classList.toggle("hidden", state.mode !== "full");
+
+  const lines = state.cfg.scripts[state.lang] || [];
+  if (state.lineIndex >= lines.length) state.lineIndex = 0;
+  const doneMap = guidedDoneMap();
+  const doneCount = Object.keys(doneMap).length;
+  $("guidedProgress").textContent = L.guidedProgress(doneCount, lines.length);
+  $("stitchBtn").textContent = L.stitch;
+  $("stitchBtn").classList.toggle("hidden", doneCount < 2);
+
+  $("lineDots").innerHTML = lines.map((_, idx) => {
+    const cls = ["dot", idx === state.lineIndex ? "current" : "", doneMap[idx + 1] ? "done" : ""].filter(Boolean).join(" ");
+    return `<button class="${cls}" type="button" data-idx="${idx}">${doneMap[idx + 1] ? "✓" : idx + 1}</button>`;
+  }).join("");
+  $("lineDots").querySelectorAll("button").forEach((b) => {
+    b.onclick = () => { if (!state.recording) { state.lineIndex = Number(b.dataset.idx); renderText(); } };
+  });
+
+  $("promptLabel").textContent = L.lineLabel(state.lineIndex + 1, lines.length || 9);
+  $("promptText").textContent = lines[state.lineIndex] || "";
+  $("fullPromptLabel").textContent = L.fullLabel;
+  $("fullPromptList").innerHTML = lines.map((line) => `<li>${line}</li>`).join("");
+
+  $("prevBtn").textContent = L.prev;
+  $("nextBtn").textContent = L.next;
+  $("prevBtn").disabled = state.lineIndex <= 0 || state.recording;
+  $("nextBtn").disabled = state.lineIndex >= lines.length - 1 || state.recording;
+  $("meterLabel").textContent = L.micLevel;
+  if (!state.recording && !state.countingDown) {
+    $("recStatus").textContent = L.tapToRecord;
+  }
+
+  $("uploadDesc").textContent = L.uploadDesc;
+  $("chooseFileBtn").textContent = L.chooseFile;
+  $("takesTitle").textContent = L.takesTitle;
+  $("speakerLabel").textContent = L.speakerLabel;
+  $("deleteAllBtn").textContent = L.deleteAll;
+
+  const hasMic = Boolean(navigator.mediaDevices && navigator.mediaDevices.getUserMedia);
+  if (!hasMic) {
+    $("httpsBanner").innerHTML = L.httpsNeeded(state.cfg.https_hint || "");
+    $("httpsBanner").classList.remove("hidden");
+  } else {
+    $("httpsBanner").classList.add("hidden");
+  }
+
+  $("footerLinks").innerHTML = state.cfg.nursery_url
+    ? `<a href="${state.cfg.nursery_url}">${L.nurseryLink}</a>`
+    : "Local private audio — 48 kHz uncompressed WAV";
+}
+
+function renderTakes() {
+  const L = t();
+  const list = $("takesList");
+  $("deleteAllBtn").classList.toggle("hidden", state.takes.length === 0);
+  if (!state.takes.length) {
+    list.innerHTML = `<p class="sub" style="margin-top:8px">${L.noTakes}</p>`;
+    return;
+  }
+  list.innerHTML = state.takes.map((tk) => {
+    const a = tk.analysis || {};
+    const v = a.verdict || "fair";
+    const pillCls = `pill pill-${v}`;
+    const labelMode = L.modeLabel[tk.mode] || tk.mode;
+    const title = tk.line_index ? `${labelMode} #${tk.line_index} (${(tk.lang || "").toUpperCase()})` : `${labelMode} (${(tk.lang || "").toUpperCase()})`;
+    const dt = tk.created_at ? new Date(tk.created_at).toLocaleString([], { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" }) : "";
+    const issues = (a.issues || []).length ? `<ul class="issues">${a.issues.map((s) => `<li>${s}</li>`).join("")}</ul>` : "";
+    return `
+      <div class="take-item">
+        <div class="take-head">
+          <div>
+            <div class="take-title">${title}</div>
+            <div class="take-sub">${dt}${tk.line_text ? " · " + tk.line_text.slice(0, 64) + (tk.line_text.length > 64 ? "…" : "") : ""}</div>
+          </div>
+          <div class="row" style="gap:8px">
+            <span class="${pillCls}">${L.verdict[v] || v}</span>
+            <button class="btn btn-danger btn-sm" type="button" data-del="${tk.id}">${L.deleteOne}</button>
+          </div>
+        </div>
+        <audio controls preload="metadata" src="${tk.audio_url}"></audio>
+        <div class="metrics">
+          <span>${a.duration_s ?? "?"} s</span>
+          <span>${a.sample_rate ? Math.round(a.sample_rate / 1000) + " kHz" : "?"}</span>
+          <span>SNR ${a.speech_to_noise_db ?? "?"} dB</span>
+          <span>Peak ${a.peak_dbfs ?? "?"} dBFS</span>
+          <span>Clipped ${a.clipped_samples ?? 0}</span>
+        </div>
+        ${issues}
+      </div>`;
+  }).join("");
+
+  list.querySelectorAll("[data-del]").forEach((btn) => {
+    btn.onclick = async () => {
+      const id = btn.dataset.del;
+      await fetch(`/api/takes/${encodeURIComponent(state.speaker)}/${encodeURIComponent(id)}`, { method: "DELETE" });
+      await loadTakes();
+    };
+  });
+}
+
+async function loadTakes() {
+  try {
+    const res = await fetch(`/api/takes?speaker=${encodeURIComponent(state.speaker)}`);
+    const data = await res.json();
+    if (data.ok) {
+      state.takes = data.takes || [];
+      renderText();
+      renderTakes();
+    }
+  } catch (e) {
+    showErr(String(e));
+  }
+}
+
+async function openMicStream() {
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+    throw new Error(t().httpsNeeded(state.cfg.https_hint || "").replace(/<[^>]+>/g, ""));
+  }
+  return navigator.mediaDevices.getUserMedia({
+    audio: {
+      channelCount: 1,
+      sampleRate: { ideal: 48000 },
+      echoCancellation: false,
+      noiseSuppression: false,
+      autoGainControl: false,
+    },
+  });
+}
+
+function stopAudioGraph() {
+  clearInterval(state.timerInterval);
+  clearInterval(state.countdownTimer);
+  if (state.procNode) { try { state.procNode.disconnect(); } catch {} state.procNode = null; }
+  if (state.sourceNode) { try { state.sourceNode.disconnect(); } catch {} state.sourceNode = null; }
+  if (state.stream) { state.stream.getTracks().forEach((tr) => tr.stop()); state.stream = null; }
+  if (state.audioCtx) { try { state.audioCtx.close(); } catch {} state.audioCtx = null; }
+  $("meterFill").style.width = "0%";
+  $("meterDb").textContent = "—";
+}
+
+async function startCapture() {
+  showErr("");
+  if (!$("consentBox").checked) {
+    showErr(t().needConsent);
+    $("consentBox").focus();
+    return;
+  }
+  try {
+    const stream = await openMicStream();
+    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+    const ctx = new AudioCtx({ sampleRate: 48000 });
+    const src = ctx.createMediaStreamSource(stream);
+    const proc = ctx.createScriptProcessor(4096, 1, 1);
+    state.stream = stream;
+    state.audioCtx = ctx;
+    state.sourceNode = src;
+    state.procNode = proc;
+    state.sampleRate = ctx.sampleRate || 48000;
+    state.chunks = [];
+    state.clippedRecent = 0;
+
+    proc.onaudioprocess = (ev) => {
+      const ch = ev.inputBuffer.getChannelData(0);
+      const copy = new Float32Array(ch.length);
+      let sum = 0, peak = 0;
+      for (let i = 0; i < ch.length; i++) {
+        const v = ch[i];
+        copy[i] = v;
+        sum += v * v;
+        const a = Math.abs(v);
+        if (a > peak) peak = a;
+      }
+      if (state.recording || state.countingDown) {
+        state.chunks.push(copy);
+      }
+      const rms = Math.sqrt(sum / ch.length);
+      const db = 20 * Math.log10(Math.max(rms, 1e-6));
+      const pct = Math.max(0, Math.min(100, ((db + 60) / 57) * 100));
+      $("meterFill").style.width = `${pct}%`;
+      if (peak >= 0.99) {
+        $("meterDb").textContent = t().clipping;
+        $("meterDb").style.color = "var(--coral)";
+      } else {
+        $("meterDb").textContent = `${db.toFixed(0)} dBFS`;
+        $("meterDb").style.color = "var(--mut)";
+      }
+    };
+    src.connect(proc);
+    proc.connect(ctx.destination);
+
+    // Capture quiet room tone during countdown (2 s for guided, 5 s for full take)
+    const leadSec = state.mode === "full" ? 5 : 2;
+    let rem = leadSec;
+    state.countingDown = true;
+    state.recording = false;
+    $("recBtn").classList.add("countdown");
+    $("recIcon").innerHTML = `<rect x="7" y="7" width="10" height="10" rx="2"/>`;
+    $("recStatus").textContent = t().countdown(rem);
+    state.startedAt = Date.now();
+    $("recTimer").textContent = "00:00";
+
+    state.countdownTimer = setInterval(() => {
+      rem -= 1;
+      if (rem > 0) {
+        $("recStatus").textContent = t().countdown(rem);
+      } else {
+        clearInterval(state.countdownTimer);
+        state.countingDown = false;
+        state.recording = true;
+        $("recBtn").classList.remove("countdown");
+        $("recBtn").classList.add("recording");
+        $("recStatus").textContent = t().recording;
+      }
+    }, 1000);
+
+    state.timerInterval = setInterval(() => {
+      $("recTimer").textContent = fmtTime((Date.now() - state.startedAt) / 1000);
+    }, 200);
+  } catch (err) {
+    stopAudioGraph();
+    showErr(err.message || String(err));
+  }
+}
+
+async function stopAndSave() {
+  const chunks = state.chunks;
+  const sr = state.sampleRate;
+  state.recording = false;
+  state.countingDown = false;
+  stopAudioGraph();
+  $("recBtn").classList.remove("recording", "countdown");
+  $("recIcon").innerHTML = `<circle cx="12" cy="12" r="7"/>`;
+  if (!chunks.length) {
+    $("recStatus").textContent = t().tapToRecord;
+    return;
+  }
+  $("recStatus").textContent = t().saving;
+  try {
+    const wavBlob = encodeWavMono16(chunks, sr);
+    const lines = state.cfg.scripts[state.lang] || [];
+    const params = new URLSearchParams({
+      speaker: state.speaker,
+      lang: state.lang,
+      mode: state.mode,
+      consent: "true",
+    });
+    if (state.mode === "guided") {
+      params.set("line_index", String(state.lineIndex + 1));
+      params.set("line_text", lines[state.lineIndex] || "");
+    } else {
+      params.set("line_text", "Full 9-line bedtime set");
+    }
+    const res = await fetch(`/api/takes?${params.toString()}`, {
+      method: "POST",
+      headers: { "Content-Type": "audio/wav" },
+      body: wavBlob,
+    });
+    const data = await res.json();
+    if (!res.ok || !data.ok) throw new Error(data.error || "Upload failed");
+    const v = data.take?.analysis?.verdict || "fair";
+    $("recStatus").textContent = v === "great" ? t().savedGreat : v === "fair" ? t().savedFair : t().savedRetry;
+    await loadTakes();
+    if (state.mode === "guided" && v !== "retry" && state.lineIndex < lines.length - 1) {
+      state.lineIndex += 1;
+      renderText();
+    }
+  } catch (err) {
+    showErr(err.message || String(err));
+    $("recStatus").textContent = t().tapToRecord;
+  }
+}
+
+async function runRoomTest() {
+  showErr("");
+  const btn = $("roomTestBtn");
+  const out = $("roomTestResult");
+  btn.disabled = true;
+  out.textContent = t().roomTesting;
+  try {
+    const stream = await openMicStream();
+    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+    const ctx = new AudioCtx();
+    const src = ctx.createMediaStreamSource(stream);
+    const proc = ctx.createScriptProcessor(4096, 1, 1);
+    const dbs = [];
+    proc.onaudioprocess = (ev) => {
+      const ch = ev.inputBuffer.getChannelData(0);
+      let s = 0;
+      for (let i = 0; i < ch.length; i++) s += ch[i] * ch[i];
+      dbs.push(20 * Math.log10(Math.max(Math.sqrt(s / ch.length), 1e-6)));
+    };
+    src.connect(proc);
+    proc.connect(ctx.destination);
+    await new Promise((r) => setTimeout(r, 4000));
+    proc.disconnect(); src.disconnect();
+    stream.getTracks().forEach((tr) => tr.stop());
+    ctx.close();
+    dbs.sort((a, b) => a - b);
+    const med = (dbs[Math.floor(dbs.length / 2)] || -60).toFixed(1);
+    const num = Number(med);
+    out.textContent = num <= -48 ? t().roomGreat(med) : num <= -38 ? t().roomFair(med) : t().roomLoud(med);
+    out.style.color = num <= -48 ? "var(--mint)" : num <= -38 ? "var(--gold)" : "var(--coral)";
+  } catch (err) {
+    out.textContent = "";
+    showErr(err.message || String(err));
+  } finally {
+    btn.disabled = false;
+  }
+}
+
+async function handleFileUpload(file) {
+  showErr("");
+  if (!$("consentBox").checked) {
+    showErr(t().needConsent);
+    return;
+  }
+  $("uploadStatus").textContent = t().uploading;
+  try {
+    const params = new URLSearchParams({
+      speaker: state.speaker,
+      lang: state.lang,
+      mode: "upload",
+      consent: "true",
+      filename: file.name,
+      line_text: file.name,
+    });
+    const res = await fetch(`/api/takes?${params.toString()}`, {
+      method: "POST",
+      headers: { "Content-Type": file.type || "application/octet-stream", "X-Filename": encodeURIComponent(file.name) },
+      body: file,
+    });
+    const data = await res.json();
+    if (!res.ok || !data.ok) throw new Error(data.error || "Upload failed");
+    const v = data.take?.analysis?.verdict || "fair";
+    $("uploadStatus").textContent = v === "great" ? t().savedGreat : v === "fair" ? t().savedFair : t().savedRetry;
+    await loadTakes();
+  } catch (err) {
+    $("uploadStatus").textContent = "";
+    showErr(err.message || String(err));
+  }
+}
+
+async function init() {
+  $("langRu").onclick = () => { state.lang = "ru"; localStorage.setItem("vs_lang", "ru"); renderText(); renderTakes(); };
+  $("langEn").onclick = () => { state.lang = "en"; localStorage.setItem("vs_lang", "en"); renderText(); renderTakes(); };
+  $("tabGuided").onclick = () => { if (!state.recording) { state.mode = "guided"; renderText(); } };
+  $("tabFull").onclick = () => { if (!state.recording) { state.mode = "full"; renderText(); } };
+  $("tabUpload").onclick = () => { if (!state.recording) { state.mode = "upload"; renderText(); } };
+  $("prevBtn").onclick = () => { if (state.lineIndex > 0) { state.lineIndex -= 1; renderText(); } };
+  $("nextBtn").onclick = () => { state.lineIndex += 1; renderText(); };
+  $("recBtn").onclick = () => { if (state.recording || state.countingDown) stopAndSave(); else startCapture(); };
+  $("roomTestBtn").onclick = runRoomTest;
+  $("chooseFileBtn").onclick = () => $("fileInput").click();
+  $("fileInput").onchange = (ev) => { const f = ev.target.files?.[0]; if (f) handleFileUpload(f); ev.target.value = ""; };
+  $("consentBox").checked = localStorage.getItem("vs_consent") === "1";
+  $("consentBox").onchange = () => { localStorage.setItem("vs_consent", $("consentBox").checked ? "1" : "0"); showErr(""); };
+
+  $("stitchBtn").onclick = async () => {
+    $("stitchBtn").disabled = true;
+    $("stitchBtn").textContent = t().stitching;
+    try {
+      const res = await fetch("/api/takes/stitch", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ speaker: state.speaker, lang: state.lang }),
+      });
+      const data = await res.json();
+      if (!res.ok || !data.ok) throw new Error(data.error || "Stitch failed");
+      await loadTakes();
+    } catch (err) {
+      showErr(err.message || String(err));
+    } finally {
+      $("stitchBtn").disabled = false;
+      renderText();
+    }
+  };
+
+  $("deleteAllBtn").onclick = async () => {
+    if (!confirm(t().deleteAllConfirm)) return;
+    await fetch(`/api/speakers/${encodeURIComponent(state.speaker)}`, { method: "DELETE" });
+    await loadTakes();
+  };
+
+  let spkTimer = null;
+  $("speakerInput").oninput = () => {
+    clearTimeout(spkTimer);
+    spkTimer = setTimeout(() => {
+      const clean = $("speakerInput").value.trim().toLowerCase().replace(/[^a-z0-9_-]+/g, "-").replace(/^-+|-+$/g, "");
+      if (clean) {
+        state.speaker = clean;
+        loadTakes();
+      }
+    }, 350);
+  };
+
+  try {
+    const res = await fetch("/api/config");
+    const data = await res.json();
+    if (data.ok) {
+      state.cfg = data;
+      const urlSpeaker = new URLSearchParams(location.search).get("speaker");
+      state.speaker = (urlSpeaker || data.default_speaker || "parent").toLowerCase();
+      $("speakerInput").value = state.speaker;
+      document.title = data.title || "Bedtime Voice Studio";
+    }
+  } catch (err) {
+    showErr(String(err));
+  }
+  renderText();
+  await loadTakes();
+}
+
+init();
+</script>
+</body>
+</html>

@@ -189,6 +189,12 @@ class ChapterTests(unittest.TestCase):
         self.assertEqual(B.unresolved_limit(267, None), 6)
         self.assertEqual(B.unresolved_limit(267, 1), 1)
 
+    def test_resolve_device_and_asr_backend(self):
+        self.assertEqual(F5.resolve_device("mps")[0], "mps")
+        self.assertEqual(F5.resolve_device("cpu")[0], "cpu")
+        self.assertEqual(Q.resolve_asr_backend("mlx", "cpu"), "mlx")
+        self.assertEqual(Q.resolve_asr_backend("transformers", "mps"), "transformers")
+
 
 if __name__ == "__main__":
     unittest.main()

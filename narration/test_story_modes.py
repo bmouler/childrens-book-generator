@@ -74,6 +74,10 @@ class BedTests(unittest.TestCase):
             bed = Path(folder) / "night-bed.wav"
             bed.write_bytes(b"x")
             self.assertEqual(bed, M.bed_for("nighttime", {"bed": "night-bed.wav", "bed_sha256": M.sha256(bed)}, Path(folder)))
+            self.assertEqual(
+                bed,
+                M.bed_for("nighttime", {"bed": "night-bed.wav", "bed_sha256": "0" * 64, "bed_sha256_alt": [M.sha256(bed)]}, Path(folder)),
+            )
             with self.assertRaises(M.ModeError):
                 M.bed_for("nighttime", {"bed": "night-bed.wav", "bed_sha256": "0" * 64}, Path(folder))
 
