@@ -14,6 +14,10 @@ class TranscriptScoreTests(unittest.TestCase):
         score = Q.transcript_score("Т+у-ту, ёжик!", "Туту ежик")
         self.assertEqual(score["char_errors"], 0)
 
+    def test_expands_whisper_digits_to_russian_words(self):
+        score = Q.transcript_score("Сос+едка пр+осит чет+ыре б+улки и сто звёзд.", "Соседка просит 4 булки и 100 звезд.")
+        self.assertEqual(score["char_errors"], 0)
+
     def test_counts_missing_phrase(self):
         score = Q.transcript_score("Засыпают плечики, тихо, тихо.", "Засыпают плечики.")
         self.assertGreater(score["char_errors"], 0)
